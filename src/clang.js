@@ -45,7 +45,7 @@ export function validate(input) {
       "Enter a simple or qualified record name such as Sample or demo::Sample.",
     );
   if (
-    /[\0\u2028\u2029]|\\[ \t]*[\r\n]|%:|\?\?[=/]|__has_include|__has_embed|__has_include_next|_Pragma|__pragma/.test(
+    /[\0\u2028-\u202e\u2066-\u2069]|\\[ \t]*[\r\n]|%:|\?\?[=/]|__has_include|__has_embed|__has_include_next|_Pragma|__pragma/.test(
       code,
     )
   )
@@ -78,7 +78,7 @@ export function targetArgs(target) {
   return ["--target=" + arch + "-" + os];
 }
 
-function invoke(directory, args, code, signal) {
+export function invoke(directory, args, code, signal, options = {}) {
   signal?.throwIfAborted();
   return new Promise((resolve, reject) => {
     const env = {
@@ -101,8 +101,8 @@ function invoke(directory, args, code, signal) {
       "WindowsSdkDir",
     ])
       if (process.env[key]) env[key] = process.env[key];
-    const child = spawn("clang++", args, {
-      env,
+    const child = spawn(options.program || "clang++", args, {
+      env: options.env || env,
       cwd: directory,
       windowsHide: true,
       shell: false,
@@ -118,8 +118,13 @@ function invoke(directory, args, code, signal) {
     const cancel = () => stop("Compilation cancelled.");
     signal?.addEventListener("abort", cancel, { once: true });
     const timer = setTimeout(
-      () => stop("Compilation exceeded 12 seconds. Try a smaller snippet."),
-      12000,
+      () =>
+        stop(
+          options.runtime
+            ? "Program exceeded 4 seconds and was stopped."
+            : "Compilation exceeded 12 seconds. Try a smaller snippet.",
+        ),
+      options.runtime ? 4000 : 12000,
     );
     for (const [stream, chunks] of [
       [child.stdout, out],
@@ -127,22 +132,24 @@ function invoke(directory, args, code, signal) {
     ])
       stream.on("data", (chunk) => {
         bytes += chunk.length;
-        if (bytes > 4 * 1024 * 1024)
-          stop("Clang output exceeded 4 MiB. Simplify the example.");
+        if (bytes > (options.runtime ? 65536 : 4 * 1024 * 1024))
+          stop("Output limit exceeded. Simplify the example.");
         else chunks.push(chunk);
       });
     child.on("error", (e) => {
       failure = new Error(
-        e.code === "ENOENT"
-          ? "clang++ was not found. Install Clang, make it available on the app’s PATH and restart LearnHarness."
-          : "Could not launch clang++: " + e.code,
+        options.program
+          ? "Could not start " + options.program + " (" + e.code + ")"
+          : e.code === "ENOENT"
+            ? "clang++ was not found. Install Clang, make it available on the app’s PATH and restart LearnHarness."
+            : "Could not launch clang++: " + e.code,
       );
     });
     child.stdin.on("error", (e) => {
       if (e.code !== "EPIPE") stop("Could not send source to Clang.");
     });
     child.stdin.end(code);
-    child.on("close", (status) => {
+    child.on("close", (status, killedBy) => {
       clearTimeout(timer);
       signal?.removeEventListener("abort", cancel);
       if (failure) return reject(failure);
@@ -155,11 +162,22 @@ function invoke(directory, args, code, signal) {
           "<home>",
         )
         .slice(0, 3200);
-      if (status !== 0)
+      if (
+        status !== 0 &&
+        (!options.runtime ||
+          !options.acceptDiagnostic ||
+          !/AddressSanitizer|UndefinedBehaviorSanitizer|runtime error:/.test(
+            stderr,
+          ))
+      )
         return reject(
           new Error(
             stderr ||
-              "Clang failed. Check the compiler installation and target.",
+              (options.runtime
+                ? "Program stopped (" +
+                  (killedBy || status) +
+                  "). Check runtime restrictions and your example."
+                : "Clang failed. Check the compiler installation and target."),
           ),
         );
       resolve({ text: Buffer.concat(out).toString(), warning: stderr });
@@ -197,7 +215,7 @@ export async function withCompiler(standard, signal, work) {
         source,
         signal,
       );
-    return await work({ compile, version, native });
+    return await work({ compile, version, native, dir });
   } finally {
     active--;
     if (dir) await rm(dir, { recursive: true, force: true });

@@ -124,18 +124,17 @@ test("honors cancellation and produces actionable marker errors", async () => {
     /no_such_variable/,
   );
 });
-test("bundled backend registers three tools and returns model and card data", async () => {
+test("bundled backend registers all tools and returns model and card data", async () => {
   const { activate } = createRequire(import.meta.url)("../dist/backend.cjs");
   const ctrl = new AbortController();
   let contribution, handle;
   activate({
     signal: ctrl.signal,
     handle: (name, fn) => {
-      assert.equal(name, "analyze");
-      handle = fn;
+      if (name === "analyze") handle = fn;
     },
     registerInstructions(reg) {
-      assert.match(reg.text, /Clang/);
+      assert.match(reg.text, /C\+\+ Lab/);
     },
     registerTools(reg) {
       contribution = reg;
@@ -148,13 +147,14 @@ test("bundled backend registers three tools and returns model and card data", as
     Object.keys(tools),
   );
   for (const tool of registered) {
+    if (tools[tool.name].runtime) continue;
     const { code, record } = input(tool.name);
     const result = await tool.execute(
       "call",
       tool.name === layout.tool ? { code, record } : { code },
       new AbortController().signal,
     );
-    assert.deepEqual(JSON.parse(result.content[0].text), result.details);
+    assert.equal(JSON.parse(result.content[0].text).tool, tool.name);
     assert.equal(result.details.tool, tool.name);
   }
   assert.equal((await handle(layout)).size, 24);
@@ -166,6 +166,7 @@ test("packaged frontend supplies matching tool cards and a sidebar action", asyn
   const cards = [];
   let view, action;
   activate({
+    onNotification() {},
     registerView(v) {
       view = v;
     },

@@ -1,5 +1,8 @@
 import { targetArgs, validate, withCompiler } from "./clang.js";
 import { targets } from "./shared.js";
+import { runNative, desugar } from "./runtime.js";
+import { tools } from "./shared.js";
+import { threads, cache } from "./models.js";
 
 function stripMetadata(text) {
   const lines = text
@@ -212,9 +215,19 @@ const analyzers = {
   cpp_assembly: assembly,
   cpp_memory_layout: layout,
   cpp_type_inspector: inspect,
+  cpp_lifetime: runNative,
+  cpp_sanitizer: runNative,
+  cpp_benchmark: runNative,
+  cpp_desugar: desugar,
 };
-export async function analyze(raw, signal) {
+export async function analyze(raw, signal, approve) {
   const input = validate(raw);
+  if (input.tool === "cpp_concurrency")
+    return { tool: input.tool, ...threads(input) };
+  if (input.tool === "cpp_cache")
+    return { tool: input.tool, ...cache({ ...raw, code: input.code }) };
+  if (tools[input.tool].runtime && (!approve || !(await approve(input))))
+    throw new Error("Run cancelled. No program was executed.");
   return withCompiler(input.standard, signal, async (compiler) => {
     const output = await analyzers[input.tool](compiler, input, signal);
     signal?.throwIfAborted();

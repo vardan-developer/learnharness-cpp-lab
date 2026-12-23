@@ -17,11 +17,13 @@ npm run package
 - `src/clang.js` owns input validation, target triples, child processes and limits. Keep options enumerated and source on stdin.
 - `src/analyze.js` interprets assembly, record layouts and filtered Clang AST output. Add a regression test for each new parsing case.
 - `src/backend.js` registers the teaching and practice tools and the sidebar operation. `src/frontend.js` renders their results with safe DOM text. Keep CSS scoped to `.cpp-lab`.
+- `src/runtime.js` contains the native runner and C++ Insights integration. Preserve the per-run review, cancellation and OS restrictions. Native regression tests run on macOS.
+- `src/models.js` contains the deterministic thread and cache models.
 - `src/shared.js` contains the sample programs and option lists. Build outputs go in `dist/`. Runtime dependencies are bundled.
 
 ## Test in LearnHarness
 
-Use a disposable profile with the [plugin authoring guide](https://github.com/amosblomqvist/learnharness/blob/main/docs/plugin-authoring.md). Extract the ZIP in `release/` into that profile's plugins directory. Confirm disabled discovery, enable the plugin and try all three examples. Change a setting, trigger an intentional compiler error and recover with the example button. Check compact windows, disable and re-enable the plugin, and verify a restart. Use synthetic snippets only.
+Use a disposable profile with the [plugin authoring guide](https://github.com/amosblomqvist/learnharness/blob/main/docs/plugin-authoring.md). Extract the ZIP in `release/` into that profile's plugins directory. Confirm disabled discovery, enable the plugin and try all nine examples. Change a setting, trigger an intentional compiler error and recover with the example button. Check compact windows, disable and re-enable the plugin, and verify a restart. Use synthetic snippets only.
 
 ## Publish a release
 

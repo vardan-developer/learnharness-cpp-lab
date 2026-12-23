@@ -1,8 +1,8 @@
 {
   "name": "learnharness-cpp-lab",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Explore C++ assembly, object layout and expression types with Clang in LearnHarness.",
+  "description": "Nine C++ labs for LearnHarness. Explore assembly, layout, types, lifetimes, C++ Insights, sanitizers, thread schedules, benchmarks and caches.",
   "type": "module",
   "license": "MIT",
   "repository": "github:vardan-developer/learnharness-cpp-lab",

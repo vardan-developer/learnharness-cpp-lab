@@ -3,7 +3,7 @@
 <h1 align="center">C++ Lab for LearnHarness</h1>
 
 <p align="center">
-  Compare assembly, explore object layouts and inspect C++ expressions with your local Clang compiler.
+  Nine interactive C++ labs for your sidebar and your tutor, powered by local Clang.
 </p>
 
 <p align="center">
@@ -17,12 +17,18 @@ What happens to `x * 5u` when you turn on optimization? Open **C++ Lab** in the 
 
 ![C++ Lab comparing optimized x86-64 and ARM64 instructions for multiplication by five](docs/assembly.png)
 
+| Explore | Tools |
+| --- | --- |
+| Compiler decisions | Assembly, object layout, types and C++ Insights |
+| Native experiments | Object lifetimes, sanitizers and microbenchmarks |
+| Interactive models | Thread schedules, mutexes, deadlocks and cache behavior |
+
 ## Install
 
 You need **LearnHarness 0.9.3 or later** and **Clang**. The release ZIP includes the built plugin. No Node.js install or additional API key is needed for the sidebar.
 
 1. Check `clang++ --version` in a terminal. On macOS, install the Command Line Tools with `xcode-select --install` if necessary. On Ubuntu, install the `clang` package. The app needs to find `clang++` on its own PATH.
-2. Download **[learnharness-cpp-lab-0.1.0.zip](https://github.com/vardan-developer/learnharness-cpp-lab/releases/download/v0.1.0/learnharness-cpp-lab-0.1.0.zip)** from the release assets. GitHub's automatically generated source archives require a build.
+2. Download **[learnharness-cpp-lab-0.2.0.zip](https://github.com/vardan-developer/learnharness-cpp-lab/releases/download/v0.2.0/learnharness-cpp-lab-0.2.0.zip)** from the release assets. GitHub's automatically generated source archives require a build.
 3. In LearnHarness, open **Settings → Community plugins**. Review the trust notice and exit Restricted mode if you want to use community plugins. Click the folder button by **Installed plugins**.
 4. Extract the ZIP into that folder. The archive already contains the plugin directory. Check the final path below.
 5. Click **Refresh plugins**, enable **C++ Lab**, then open it from the sidebar.
@@ -38,6 +44,8 @@ plugins/
         └── assets/
             └── licenses.txt
 ```
+
+**Optional tools.** Install C++ Insights with `brew install cppinsights` on macOS or follow its [installation instructions](https://github.com/andreasfertig/cppinsights). The native exercises require macOS with `/usr/bin/sandbox-exec` or Linux with Bubblewrap at `/usr/bin/bwrap` and permission to create namespaces. Ubuntu users can install `bubblewrap`. Windows users can use the compiler tools and simulations. Native execution has no unrestricted fallback.
 
 **Community catalog.** Once listed, you can also use **Settings → Community plugins → Browse**, search for **C++ Lab**, install it, then enable it. First listings require [LearnHarness maintainer approval](https://github.com/amosblomqvist/learnharness/blob/main/docs/plugin-authoring.md#get-your-plugin-discovered). The ZIP works independently of that review.
 
@@ -79,9 +87,69 @@ void inspect() {
 
 Use up to 12 `CPP_LAB(expression);` statements inside a concrete function. These markers use an unevaluated context. The table shows the expression type, value category and `decltype((expression))`. Direct free-function calls can also show the selected overload. Clang may display internal standard-library aliases.
 
+### Lifetimes · `cpp_lifetime`
+
+> Show me a copy and a move inside a nested scope. Let me predict the destruction order.
+
+Write a complete `main()` using the provided `Trace` class. Its C++ constructors, assignment operators and destructor record real events. A numbered resource models ownership. A copy receives a new resource and a move transfers the existing one. Drag the timeline or step backward and forward to see which objects are alive. The tracker covers `Trace` instances only, with up to 80 events and 20 simultaneous objects.
+
+![Stepping through a move and tracking the original resource](docs/lifetime.png)
+
+### Insights · `cpp_desugar`
+
+> Show the class behind a capturing lambda. Which data members store the captures?
+
+C++ Lab runs the local [C++ Insights](https://github.com/andreasfertig/cppinsights) tool. If its `insights` executable is missing, the lab labels the fallback as **Clang AST print**. That view prints Clang's representation and cannot reproduce all Insights transformations.
+
+![Expanded C++ lambda with a generated call operator](docs/insights.png)
+
+### Sanitizers · `cpp_sanitizer`
+
+> Show a small dangling-pointer example and help me interpret the first sanitizer finding.
+
+Provide a complete `main()` that returns zero on success. Review the snippet before pressing **Run once**. Clang enables AddressSanitizer and UndefinedBehaviorSanitizer. The result highlights the first detected problem and includes an expandable diagnostic report. Leak detection and external symbolization are off. A clean run only covers the path taken.
+
+![A use-after-free diagnosis and a repair hint](docs/sanitizer.png)
+
+### Benchmark · `cpp_benchmark`
+
+> Compare two equivalent unsigned computations at -O0 and -O2, then check whether the assembly explains the result.
+
+Supply two pure functions with signatures `unsigned a(unsigned)` and `unsigned b(unsigned)`. The harness chains each return value into the next call, uses compiler barriers, alternates order and omits the first pair of warm-ups. Each of the seven measured trials runs 200,000 calls. The chart reports median and range in ns/call. The sampled final values can reveal mismatches but cannot prove equivalence. The result includes harness overhead and reflects the current CPU and workload.
+
+![Per-trial timings and medians for the two functions](docs/benchmark.png)
+
+### Threads · `cpp_concurrency`
+
+> Help me find the schedule where two increments leave the counter at one.
+
+This is a step-by-step simulation of one sequentially consistent atomic counter initialized to zero. Each line is one thread. Enter 2–4 lines, with up to 16 comma-separated instructions per line. Choose the next thread yourself, undo a step, or compare serial and round-robin schedules.
+
+```text
+load, add 1, store
+load, add 1, store
+```
+
+`load` reads the counter into a thread-local register, `add N` changes that register and `store` writes it back. Replace each line with `fetch_add 1` for an indivisible increment. Named mutexes let you explore blocking and deadlock. Try this example with **Round robin**.
+
+```text
+lock A, lock B, unlock B, unlock A
+lock B, lock A, unlock A, unlock B
+```
+
+![Two threads after a lost update](docs/threads.png)
+
+### Cache · `cpp_cache`
+
+> Simulate these byte reads with one way, then two ways. Which evictions disappear?
+
+Enter up to 128 decimal or hex byte addresses separated by spaces or commas. The simulator starts with an empty cache and reads one byte at each address. Adjust line size, sets and ways. Step through the trace to see each hit, miss, set, tag and evicted block. Replacement is least recently used. This model excludes prefetching, writes and hardware counters.
+
+![Trace of cache hits, misses and set contents](docs/cache.png)
+
 ## Compatibility and troubleshooting
 
-- **Verified setup** — LearnHarness 0.9.3 with Apple Clang 17 on Apple Silicon. Other Clang versions, target libraries and operating systems can differ. The compiler must support the chosen standard and targets.
+- **Verified setup** — LearnHarness 0.9.3 with Apple Clang 17 and C++ Insights 23.1 on Apple Silicon. The Linux runtime wrapper has not been verified on an end-user installation. Other Clang versions, target libraries and operating systems can differ. The compiler must support the chosen standard and targets.
 - **Missing headers on one target** — Cross-compilation can require that target's standard library and SDK. Try a header-free function or select **Native**. Object layout and type inspection always use the native compiler target.
 - **No assembly** — Define a free function with external linkage. An unused internal function may disappear entirely.
 - **Plugin missing** — Check for an extra directory around `learnharness-cpp-lab/dist/`, refresh the plugin list and restart after changing an already loaded build.
@@ -89,7 +157,9 @@ Use up to 12 `CPP_LAB(expression);` statements inside a concrete function. These
 
 ## Trust and privacy
 
-Community plugins run with local user permissions. Use a trusted Clang installation and trusted snippets. C++ Lab passes source through standard input to a local compiler, without a shell. It never links or runs the resulting program. **The compiler is not sandboxed.** Resource limits and the input filter cannot guarantee isolation.
+Community plugins have local user permissions. Use trusted tools and examples only. **Compilation itself is not sandboxed.** C++ Lab passes C++ to Clang without a shell and uses a temporary directory for each experiment. C++ Insights reads a temporary source file.
+
+Only **Lifetimes**, **Sanitizers** and **Benchmark** link and execute programs. Review the full snippet in the dialog and choose **Run once** or **Cancel**. Each request from the tutor requires its own decision and expires after 90 seconds. Native programs use OS restrictions, a four-second timeout and a 64 KiB output cap. These safeguards cannot guarantee isolation or bound peak memory. Do not run untrusted programs.
 
 Use self-contained snippets of at most 12,000 characters. Only literal includes of supported C++ standard headers are allowed. Other preprocessor directives, other `#` characters, local files, compiler arguments and line continuations are excluded. Compiler subprocesses have a 12-second timeout and a 4 MiB output limit.
 
