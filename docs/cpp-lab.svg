@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none" role="img" aria-label="C++ Lab">
+  <rect x="2" y="2" width="124" height="124" rx="30" fill="#102925"/>
+  <path d="M46 19v12m18-12v12m18-12v12M46 97v12m18-12v12m18-12v12M19 46h12M19 64h12M19 82h12M97 46h12M97 64h12M97 82h12" stroke="#57d6bf" stroke-width="6" stroke-linecap="round"/>
+  <rect x="30" y="30" width="68" height="68" rx="12" stroke="#57d6bf" stroke-width="5"/>
+  <path d="M59 52a15 15 0 1 0 0 24" stroke="#edfffb" stroke-width="6" stroke-linecap="round"/>
+  <path d="M63 64h9m-4.5-4.5v9M79 64h9m-4.5-4.5v9" stroke="#57d6bf" stroke-width="3.8" stroke-linecap="round"/>
+</svg>

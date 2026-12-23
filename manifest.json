@@ -1,0 +1,13 @@
+{
+  "id": "learnharness-cpp-lab",
+  "apiVersion": 1,
+  "name": "C++ Lab",
+  "version": "0.1.0",
+  "minAppVersion": "0.9.3",
+  "author": "vardan-developer",
+  "description": "Explore C++ with local Clang. Compare x86-64 and ARM64 assembly, map object layouts and inspect expression types in lessons or in a standalone lab.",
+  "icon": "cpu",
+  "main": "main.js",
+  "backend": "backend.cjs",
+  "styles": "styles.css"
+}
